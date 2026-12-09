@@ -15,6 +15,25 @@
   var FORM_ENDPOINT = '';
   var PHONE = '+39 338 589 6990';
 
+  /* ------------------------------------------------------------
+     CONFIGURAZIONE MINI-AGENDA
+     ORARI DI ESEMPIO: sostituirli con le disponibilità reali di Nadia.
+     Chiavi = giorno della settimana (1 lunedì … 6 sabato, 0 domenica).
+     giorniChiusi: date senza disponibilità, formato 'AAAA-MM-GG'.
+     ------------------------------------------------------------ */
+  var AGENDA = {
+    orari: {
+      2: ['10:00', '11:30', '15:00', '16:30'],
+      3: ['10:00', '11:30', '15:00', '16:30', '18:00'],
+      4: ['10:00', '11:30', '15:00', '16:30'],
+      5: ['10:00', '11:30', '15:00', '16:30', '18:00'],
+      6: ['10:00', '11:30']
+    },
+    giorniChiusi: ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01', '2027-01-06'],
+    settimaneAvanti: 6,   // quante settimane si possono consultare
+    anticipoOre: 24       // preavviso minimo
+  };
+
   /* Anno dinamico */
   var year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();
@@ -124,6 +143,7 @@
     }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       form.reset();
+      document.getElementById('f-appuntamento').value = '';
       showStatus('Grazie, la tua richiesta è stata inviata. Ti risponderò al più presto.', 'success');
     }).catch(function () {
       showStatus('Non è stato possibile inviare la richiesta. Riprova più tardi oppure chiama il ' + PHONE + '.', 'error');
@@ -131,4 +151,114 @@
       submit.disabled = false;
     });
   });
+
+  /* ------------------------------------------------------------
+     MINI-AGENDA (Dove ricevo)
+     ------------------------------------------------------------ */
+  var dialog = document.getElementById('agenda');
+  var openBtn = document.getElementById('booking-cta');
+  if (dialog && openBtn && typeof dialog.showModal === 'function') {
+    var daysEl = document.getElementById('agenda-days');
+    var slotsEl = document.getElementById('agenda-slots');
+    var rangeEl = document.getElementById('agenda-range');
+    var confirmBtn = document.getElementById('agenda-confirm');
+    var prevBtn = dialog.querySelector('[data-week="-1"]');
+    var nextBtn = dialog.querySelector('[data-week="1"]');
+    var weekOffset = 0, selDay = null, selTime = null;
+
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var iso = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    var startOfWeek = function (d) {
+      var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+      return x;
+    };
+    var fmt = function (d, opts) { return d.toLocaleDateString('it-IT', opts); };
+    var minTime = function () { return Date.now() + AGENDA.anticipoOre * 3600 * 1000; };
+
+    function slotsFor(day) {
+      if (AGENDA.giorniChiusi.indexOf(iso(day)) !== -1) return [];
+      var list = AGENDA.orari[day.getDay()] || [];
+      var limit = minTime();
+      return list.filter(function (t) {
+        var p = t.split(':');
+        return new Date(day.getFullYear(), day.getMonth(), day.getDate(), +p[0], +p[1]).getTime() >= limit;
+      });
+    }
+
+    function renderSlots() {
+      slotsEl.innerHTML = '';
+      confirmBtn.disabled = !(selDay && selTime);
+      if (!selDay) {
+        slotsEl.innerHTML = '<p class="agenda__empty">Seleziona un giorno per vedere gli orari.</p>';
+        return;
+      }
+      slotsFor(selDay).forEach(function (t) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'agenda__slot';
+        b.textContent = t;
+        b.setAttribute('aria-pressed', String(t === selTime));
+        b.addEventListener('click', function () { selTime = t; renderSlots(); });
+        slotsEl.appendChild(b);
+      });
+    }
+
+    function renderWeek() {
+      var start = startOfWeek(new Date());
+      start.setDate(start.getDate() + weekOffset * 7);
+      var end = new Date(start); end.setDate(end.getDate() + 6);
+      rangeEl.textContent = fmt(start, { day: 'numeric', month: 'long' }) + ' – ' + fmt(end, { day: 'numeric', month: 'long', year: 'numeric' });
+      prevBtn.disabled = weekOffset <= 0;
+      nextBtn.disabled = weekOffset >= AGENDA.settimaneAvanti - 1;
+
+      daysEl.innerHTML = '';
+      for (var i = 0; i < 7; i++) {
+        var d = new Date(start); d.setDate(start.getDate() + i);
+        var free = slotsFor(d).length > 0;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'agenda__day';
+        b.disabled = !free;
+        b.setAttribute('aria-pressed', String(!!selDay && iso(selDay) === iso(d)));
+        b.setAttribute('aria-label', fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }) + (free ? '' : ', nessuna disponibilità'));
+        b.innerHTML = '<span class="agenda__dow">' + fmt(d, { weekday: 'short' }).replace('.', '') + '</span>' +
+                      '<span class="agenda__num">' + d.getDate() + '</span>' +
+                      '<span class="agenda__mon">' + fmt(d, { month: 'short' }).replace('.', '') + '</span>';
+        (function (day) {
+          b.addEventListener('click', function () { selDay = day; selTime = null; renderWeek(); });
+        })(d);
+        daysEl.appendChild(b);
+      }
+      renderSlots();
+    }
+
+    openBtn.addEventListener('click', function () {
+      renderWeek();
+      dialog.showModal();
+    });
+    dialog.addEventListener('click', function (e) {
+      if (e.target === dialog || e.target.closest('[data-agenda-close]')) dialog.close();
+      var w = e.target.closest('[data-week]');
+      if (w && !w.disabled) {
+        weekOffset += +w.getAttribute('data-week');
+        selDay = null; selTime = null;
+        renderWeek();
+      }
+    });
+
+    confirmBtn.addEventListener('click', function () {
+      if (!selDay || !selTime) return;
+      var label = fmt(selDay, { weekday: 'long', day: 'numeric', month: 'long' }) + ' alle ' + selTime;
+      document.getElementById('f-appuntamento').value = iso(selDay) + ' ' + selTime;
+      var msg = document.getElementById('f-msg');
+      var line = 'Vorrei richiedere un appuntamento per ' + label + '.';
+      msg.value = msg.value.replace(/^Vorrei richiedere un appuntamento per .*\.\n?\n?/, '');
+      msg.value = line + (msg.value ? '\n\n' + msg.value : '');
+      dialog.close();
+      showStatus('Hai scelto ' + label + '. Completa i tuoi dati e invia la richiesta: l’appuntamento sarà confermato personalmente da Nadia.', 'info');
+      document.getElementById('contatti').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(function () { document.getElementById('f-nome').focus({ preventScroll: true }); }, 600);
+    });
+  }
 })();

@@ -5,9 +5,8 @@ Sito one-page statico: `index.html`, `styles.css`, `script.js`, nessuna build ri
 ## Immagini
 - `assets/nadia-veneziano.webp` — foto originale fornita, usata **solo** nella sezione Chi sono.
 - `assets/pattern-botanico.webp` — fantasia botanica fornita, sfondo della sezione Approccio (overlay bianco).
-- HERO, Approccio e card dei Servizi usano foto **Unsplash** (Unsplash License: uso commerciale gratuito, senza obbligo di attribuzione), senza volti, caricate dal CDN di Unsplash in formato ottimizzato:
-  - HERO: `photo-1540555700478-4be289fbecef`
-  - Approccio: `photo-1620916297397-a4a5402a3c6c`
+- HERO e card dei Servizi usano foto **Unsplash** (Unsplash License: uso commerciale gratuito, senza obbligo di attribuzione), senza volti, caricate dal CDN di Unsplash in formato ottimizzato:
+  - HERO: `photo-1605040056130-38d9faad3534`
   - Lifting VisO’key®: `photo-1573461160327-b450ce3d8e7f`
   - Gua Sha & Blade: `photo-1575248208233-c777219911e2`
   - Kobido: `photo-1592967833769-60d8693bbf91`
@@ -17,7 +16,7 @@ Sito one-page statico: `index.html`, `styles.css`, `script.js`, nessuna build ri
 
 | Cosa | Dove |
 |---|---|
-| **Link del calendario** per il pulsante "Consulta l’agenda e prenota" (Calendly, Google Calendar…). Finché manca porta al form. | `index.html` → `#booking-cta` |
+| **Orari della mini-agenda**: quelli attuali sono di ESEMPIO. Inserire giorni, orari e chiusure reali. La scelta di un orario compila il form: non è una prenotazione confermata. | `script.js` → `AGENDA` |
 | **Form**: collegare un servizio reale (es. Formspree). Finché è vuoto il modulo non invia e mostra telefono e Instagram. | `script.js` → `FORM_ENDPOINT` |
 | **Indirizzo completo** dello studio (oggi "in arrivo"). | sezione Dove ricevo |
 | **Dominio definitivo** (oggi segnaposto `nadiaveneziano.it`). | `index.html` (canonical, OG, JSON-LD), `sitemap.xml`, `robots.txt` |
